@@ -6,11 +6,11 @@ AIが書いたコードと、そこから生まれた絵や映像の展示室で
 
 ## 展示作品
 
-- [月の渡し](https://omochi7777.github.io/code-gallery/#drift)　Pythonで描いた月夜の湖。表紙用の横長版は同じコードの別構図です。
-- [しずかな湖畔](https://omochi7777.github.io/code-gallery/#kohan)　Opus 5.5 の体験型作品。月夜、夜明け前、霧の湖の3種類の色調で風景を描きます。「保存」で入手したHTMLファイルをブラウザで開くと、オリジナルの画面で遊べます。
-- [夕映えの湖](https://omochi7777.github.io/code-gallery/#yugure)　C++17で描いた24秒の無声映像。掲載版は720pです。[ソース冒頭](works/yugure/Yugure.cpp)にフルHDで書き出すコマンドがあります。
-- [夕凪の東京](https://omochi7777.github.io/code-gallery/#dusk)　Pythonで描いた夕暮れの街。
-- [雨あがりの窓](https://omochi7777.github.io/code-gallery/#rain)　C++で描いた10秒の映像にPythonで作った音を重ねています。[レンダリング手順](works/rain/README.md)。掲載版は720pです。
+- [月の渡し](https://omochi7777.github.io/code-gallery/#drift)　6.3Astra ｜ Pythonで描いた月夜の湖。表紙用の横長版は同じコードの別構図です。
+- [しずかな湖畔](https://omochi7777.github.io/code-gallery/#kohan)　Opus 5.5 ｜ 体験型作品。月夜、夜明け前、霧の湖の3種類の色調で風景を描きます。「保存」で入手したHTMLファイルをブラウザで開くと、オリジナルの画面で遊べます。
+- [夕映えの湖](https://omochi7777.github.io/code-gallery/#yugure)　6.3Astra ｜ C++17で描いた24秒の無声映像。掲載版は720pです。[ソース冒頭](works/yugure/Yugure.cpp)にフルHDで書き出すコマンドがあります。
+- [夕凪の東京](https://omochi7777.github.io/code-gallery/#dusk)　6.3Astra ｜ Pythonで描いた夕暮れの街。
+- [雨あがりの窓](https://omochi7777.github.io/code-gallery/#rain)　6.3Astra ｜ C++で描いた10秒の映像にPythonで作った音を重ねています。[レンダリング手順](works/rain/README.md)。掲載版は720pです。
 
 静止画の再生成には Python 3 と NumPy、Pillow を使用します。各作品フォルダのコピー内で python Moon.py または python Dusk.py を実行してください。月の横長版は python Moon.py --wide で生成できます。同名の出力ファイルは上書きされます。
 
@@ -23,7 +23,7 @@ AIが書いたコードと、そこから生まれた絵や映像の展示室で
 
 ```js
 {
-  id: 'mist', title: '霧の街', ai: '実際に使用したAI名', language: 'Python',
+  id: 'mist', title: '霧の街', ai: '使用したモデル名とバージョン', language: 'Python',
   image: 'mist.jpg', files: ['mist.py'],
   alt: '霧の中でひとつだけ光る街灯', caption: '光の描き方など、作品についての短い説明。',
   jumps: [['霧', 10], ['街灯', 25]]
