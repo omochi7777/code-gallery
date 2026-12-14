@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>しずかな湖畔</title>
+<meta name="claude:search" content="コードだけで描く絵画風の風景画。夜の湖、山並み、月、霧、針葉樹と小さな灯りのともる小屋が、筆のタッチで一枚ずつ塗り重ねられていく様子を見られる。月夜・夜明け前・霧の湖の三つの空気を選び、何度でも別の景色を描き直せる。ジェネラティブアート、油彩風・印象派風の自動お絵かき。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1022;--panel:#141b35;--ink:#e3e8f4;--dim:#9aa6c4;--lamp:#ffc477;--line:#26305a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:960px;margin:0 auto;padding:22px 16px 10px}
+h1{font:600 clamp(32px,7vw,46px)/1.05 "Zen Old Mincho",serif;margin:0;letter-spacing:.04em}
+header p{margin:8px 0 0;color:var(--dim);font-size:15px}
+</style>
+<header>
+<h1>しずかな湖畔</h1>
+<p>絵の具は使わず、コードの筆で一筆ずつ塗り重ねています。</p>
+</header>
+
+<style>
+#wrap{max-width:960px;margin:0 auto;padding:6px 16px 0}
+#frame{position:relative;padding:10px;background:#1b223f;border-radius:6px;box-shadow:0 18px 50px #0008,inset 0 0 0 1px #2c3666}
+#cv,#out{display:block;width:100%;height:auto;border-radius:2px;background:#10162e}
+#out{display:none;-webkit-touch-callout:default}
+#bar{height:3px;background:var(--line);border-radius:3px;margin:12px 0 4px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--lamp);transition:width .2s}
+#st{font-size:14px;color:var(--dim)}
+</style>
+<div id="wrap">
+<div id="frame"><canvas id="cv" aria-label="コードで描いた夜の湖畔の風景画"></canvas><img id="out" alt="コードで描いた夜の湖畔の風景画"></div>
+<div id="bar"><i></i></div>
+<div id="st">準備しています…</div>
+</div>
+
+<style>
+#ctl{max-width:960px;margin:0 auto;padding:14px 16px 36px;display:grid;gap:14px}
+#moods{display:flex;flex-wrap:wrap;gap:8px}
+#moods button,#again{font:inherit;font-size:16px;min-height:44px;border-radius:22px;cursor:pointer}
+#moods button{padding:0 18px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+#moods button[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
+#again{padding:0 24px;background:var(--ink);color:var(--bg);border:0;font-weight:500;justify-self:start}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+#ctl small{color:var(--dim);font-size:13px}
+</style>
+<div id="ctl">
+<div id="moods" role="group" aria-label="空気"></div>
+<button id="again">別の景色を描く</button>
+<small>描き終わった絵は、長押しで画像として保存できます。</small>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d'),out=$('#out'),bar=$('#bar i'),st=$('#st');
+const moods=[
+ {n:'月夜',sky:['#0d132e','#1f2f5a','#47608f','#9cb0cf'],mt:['#5b7098','#3c4e78','#25345a','#141e38'],mist:'200,212,235',moon:'#f4f2e6',water:'14,24,50',stars:1},
+ {n:'夜明け前',sky:['#171c42','#384785','#8a8ec2','#ecc9cc'],mt:['#7c80aa','#555d8d','#353e6a','#1a2142'],mist:'238,218,228',moon:'#fbf6ea',water:'26,32,70',stars:.5},
+ {n:'霧の湖',sky:['#263a52','#4c677f','#8ea8b8','#d2dee1'],mt:['#91a6b4','#6d8698','#4a6375','#22384a'],mist:'228,237,240',moon:'#ffffff',water:'36,60,76',stars:.15}
+];
+let mood=0,seed=Math.random()*1e9|0,job=0,W,H,S;
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mkNoise(R){const t=Array.from({length:256},R);return x=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return t[i&255]*(1-u)+t[(i+1)&255]*u}}
+const fbm=(n,x)=>n(x)*.55+n(x*2.1+7)*.27+n(x*4.3+3)*.12+n(x*9.7+1)*.06;
+const sstep=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+
+function size(){
+ const w=$('#frame').clientWidth-20,portrait=innerWidth<700;
+ const h=portrait?Math.min(w*1.3,innerHeight*.7):w*.62;
+ let k=Math.min(devicePixelRatio||1,2);if(w*h*k*k>2.6e6)k=Math.sqrt(2.6e6/(w*h));
+ W=Math.round(w*k);H=Math.round(h*k);S=Math.sqrt(W*H)/800;cv.width=W;cv.height=H;
+}
+
+function scene(){
+ const R=rng(seed),M=moods[mood],N=mkNoise(R);
+ const b=document.createElement('canvas');b.width=W;b.height=H;const g=b.getContext('2d');
+ const hz=H*(.54+R()*.07);
+ let gr=g.createLinearGradient(0,0,0,hz);M.sky.forEach((c,i)=>gr.addColorStop(i/3,c));
+ g.fillStyle=gr;g.fillRect(0,0,W,hz+2);
+ // stars
+ const stars=[];const ns=(320*M.stars*W*H/1e6)|0;
+ for(let i=0;i<ns;i++){const s={x:R()*W,y:Math.pow(R(),1.6)*hz*.8,r:(.4+R()*1.1)*S,a:.3+R()*.7};stars.push(s);g.fillStyle=`rgba(255,250,240,${s.a*.8})`;g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()}
+ // moon
+ const mx=W*(.22+R()*.56),my=hz*(.16+R()*.18),mr=Math.min(W,H)*.042;
+ gr=g.createRadialGradient(mx,my,mr*.5,mx,my,mr*9);gr.addColorStop(0,`rgba(${M.mist},.5)`);gr.addColorStop(1,`rgba(${M.mist},0)`);
+ g.fillStyle=gr;g.fillRect(0,0,W,hz);g.fillStyle=M.moon;g.beginPath();g.arc(mx,my,mr,0,7);g.fill();
+ // clouds
+ for(let i=0;i<9;i++){const y=hz*(.15+R()*.7),x=R()*W,w=W*(.15+R()*.35),h=H*(.006+R()*.014);
+  g.fillStyle=`rgba(${M.mist},${.08+R()*.16})`;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()}
+ // mountains
+ const side=R()<.5?-1:1,ridges=[];
+ for(let li=0;li<4;li++){
+  const amp=H*(.25-li*.05)*(.75+R()*.5),fq=(1.6+li*1.3)/W*3,off=R()*100;
+  const env=li<3?x=>1:x=>{const u=side<0?x/W:1-x/W;return 1-sstep(.15,.6,u)};
+  const ry=x=>hz-amp*(.15+Math.pow(fbm(N,x*fq+off),1.5)*1.1)*env(x)-(li==3?0:H*.005);
+  ridges.push(ry);
+  g.fillStyle=M.mt[li];g.beginPath();g.moveTo(0,hz+2);
+  for(let x=0;x<=W;x+=2*S)g.lineTo(x,ry(x));g.lineTo(W,hz+2);g.fill();
+  gr=g.createLinearGradient(0,hz-amp*.45,0,hz);gr.addColorStop(0,`rgba(${M.mist},0)`);gr.addColorStop(1,`rgba(${M.mist},${.32-li*.06})`);
+  g.fillStyle=gr;g.fillRect(0,hz-amp*.45,W,amp*.45+2);
+ }
+ const top=x=>Math.min(...ridges.map(f=>f(x)));
+ const sky=stars.filter(s=>s.y<top(s.x)-3*S);
+ // cabin + pines on the near hill
+ const cx=side<0?W*(.3+R()*.08):W*(.7-R()*.08),cw=W*.034,ch=cw*.62,cy=Math.min(ridges[3](cx),hz-1);
+ const pine=(x,y,h)=>{const w=h*.36;g.fillStyle=M.mt[3];g.beginPath();
+  for(let t=0;t<6;t++){const yy=y-h*(t/6),ww=w*(1-t/6)*(1+R()*.25);g.moveTo(x-ww,yy);g.lineTo(x,yy-h*.3);g.lineTo(x+ww,yy)}
+  g.fill();g.fillRect(x-h*.02,y-h*.1,h*.04,h*.12)};
+ for(let i=0;i<70;i++){
+  const u=R()*.5,x=side<0?u*W:W-u*W;if(Math.abs(x-cx)<cw*1.1)continue;
+  const e=1-sstep(.1,.5,u),y=Math.min(ridges[3](x)+H*.01,hz);pine(x,y,H*(.04+R()*.08)*(.4+e))}
+ g.fillStyle='#10172c';g.fillRect(cx-cw/2,cy-ch,cw,ch);
+ g.beginPath();g.moveTo(cx-cw*.62,cy-ch);g.lineTo(cx,cy-ch-cw*.42);g.lineTo(cx+cw*.62,cy-ch);g.fill();
+ const win={x:cx-cw*.18,y:cy-ch*.62,w:cw*.22,h:ch*.34};
+ gr=g.createRadialGradient(win.x,win.y,0,win.x,win.y,cw*1.4);gr.addColorStop(0,'rgba(255,190,110,.45)');gr.addColorStop(1,'rgba(255,190,110,0)');
+ g.fillStyle=gr;g.fillRect(cx-cw*2,cy-cw*2,cw*4,cw*3);g.fillStyle='#ffc477';g.fillRect(win.x-win.w/2,win.y-win.h/2,win.w,win.h);
+ // lake + reflection
+ g.fillStyle=`rgb(${M.water})`;g.fillRect(0,hz,W,H-hz);
+ const ph=R()*9;g.globalAlpha=.62;
+ for(let y=hz;y<H;y+=2){const sy=hz-(y-hz)*.92-1;if(sy<0)break;
+  const dx=Math.sin(y*.045/S+ph)*S*(1+(y-hz)/H*16);g.drawImage(b,0,sy,W,2,dx,y,W,2)}
+ g.globalAlpha=1;
+ gr=g.createLinearGradient(0,hz,0,H);gr.addColorStop(0,`rgba(${M.water},.1)`);gr.addColorStop(1,`rgba(${M.water},.75)`);
+ g.fillStyle=gr;g.fillRect(0,hz,W,H-hz);
+ g.fillStyle=`rgba(${M.mist},.35)`;g.fillRect(0,hz-S,W,1.6*S);
+ for(let i=0;i<160;i++){const y=hz+Math.pow(R(),1.4)*(H-hz),w=W*(.02+R()*.12);g.fillStyle=`rgba(${M.mist},${.04+R()*.08})`;g.fillRect(R()*W,y,w,S*(.6+(y-hz)/H*3))}
+ // moonlight path
+ const glit=[];for(let i=0;i<260;i++){const t=Math.pow(R(),.8),y=hz+t*(H-hz)*.95,sp=W*(.01+t*.09);
+  const d={x:mx+(R()-.5)*2*sp,y,w:S*(3+t*22)*(.4+R()),h:S*(.8+t*2.2)};glit.push(d);
+  g.fillStyle=`rgba(255,252,240,${.25+R()*.4})`;g.fillRect(d.x-d.w/2,d.y,d.w,d.h)}
+ // reeds
+ g.strokeStyle='#0a0f20';g.lineCap='round';
+ for(let i=0;i<110;i++){const x=Math.pow(R(),2.5)*W*.45,xx=side<0?W-x:x,h=H*(.06+R()*.14),lean=(R()-.5)*h*.5;
+  g.lineWidth=S*(1+R()*2);g.beginPath();g.moveTo(xx,H+2);g.quadraticCurveTo(xx+lean*.3,H-h*.6,xx+lean,H-h);g.stroke()}
+ return {b,hz,sky,glit,win,cy,cw};
+}
+
+function paint(){
+ const id=++job;size();out.style.display='none';cv.style.display='block';
+ const sc=scene(),R=rng(seed^0x9e37),bd=sc.b.getContext('2d').getImageData(0,0,W,H).data;
+ const L=(x,y)=>{x=Math.max(0,Math.min(W-1,x|0));y=Math.max(0,Math.min(H-1,y|0));const i=(y*W+x)*4;return bd[i]*.3+bd[i+1]*.59+bd[i+2]*.11};
+ ctx.filter=`blur(${10*S}px)`;ctx.drawImage(sc.b,0,0);ctx.filter='none';ctx.lineCap='round';
+ const passes=[[34,.5,0],[20,.8,0],[11,1.2,.15],[6.5,1.6,.35],[3.6,2,.6]];
+ const plan=passes.map(([s,d,rej])=>({sz:s*S,n:(d*W*H/((s*S)**2)*.55)|0,rej}));
+ const total=plan.reduce((a,p)=>a+p.n,0);let pi=0,k=0,done=0;
+ const stroke=(x,y,sz,rej)=>{
+  const d=Math.max(2,sz*.5),gx=L(x+d,y)-L(x-d,y),gy=L(x,y+d)-L(x,y-d),m=Math.hypot(gx,gy);
+  if(rej&&m<14&&R()<rej*1.4)return;
+  const i=((y|0)*W+(x|0))*4,j=(R()-.5)*16;let r=bd[i]+j,g=bd[i+1]+j,b=bd[i+2]+j+(R()-.5)*12;
+  let a=m>10?Math.atan2(gy,gx)+Math.PI/2:(R()-.5)*(y>sc.hz?.12:.4);
+  if(m>10&&y>sc.hz&&R()<.6)a=(R()-.5)*.1;
+  const len=sz*(1.5+R()*2.2),dx=Math.cos(a)*len/2,dy=Math.sin(a)*len/2,bd2=(R()-.5)*sz*.8,nx=-Math.sin(a),ny=Math.cos(a);
+  ctx.lineWidth=sz;ctx.strokeStyle=`rgba(${r|0},${g|0},${b|0},${.55+R()*.35})`;
+  ctx.beginPath();ctx.moveTo(x-dx,y-dy);ctx.quadraticCurveTo(x+nx*bd2,y+ny*bd2,x+dx,y+dy);ctx.stroke();
+  if(sz>4*S){ctx.lineWidth=Math.max(1,sz*.16);for(let t=0;t<2;t++){const o=(R()-.5)*sz*.7,s=t?18:-14;
+   ctx.strokeStyle=`rgba(${r+s|0},${g+s|0},${b+s+4|0},.3)`;ctx.beginPath();ctx.moveTo(x-dx+nx*o,y-dy+ny*o);
+   ctx.quadraticCurveTo(x+nx*(bd2+o),y+ny*(bd2+o),x+dx+nx*o,y+dy+ny*o);ctx.stroke()}}
+ };
+ const frame=()=>{
+  if(id!==job)return;const t0=performance.now();
+  while(pi<plan.length&&performance.now()-t0<14){const p=plan[pi];
+   for(let c=0;c<200&&k<p.n;c++,k++,done++)stroke(R()*W,R()*H,p.sz*(.75+R()*.5),p.rej);
+   if(k>=p.n){pi++;k=0}}
+  const pct=Math.round(done/total*100);bar.style.width=pct+'%';st.textContent=`${moods[mood].n}を描いています… ${pct}%`;
+  if(pi<plan.length)requestAnimationFrame(frame);else finish(sc,R);
+ };
+ requestAnimationFrame(frame);
+}
+
+function finish(sc,R){
+ // canvas grain
+ const n=document.createElement('canvas');n.width=n.height=160;const nc=n.getContext('2d'),im=nc.createImageData(160,160);
+ for(let i=0;i<im.data.length;i+=4){const v=110+Math.random()*60+((i/4)%4<1?18:0);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}
+ nc.putImageData(im,0,0);ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.16;ctx.fillStyle=ctx.createPattern(n,'repeat');ctx.fillRect(0,0,W,H);
+ // vignette
+ ctx.globalCompositeOperation='multiply';ctx.globalAlpha=1;
+ let gr=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.35,W/2,H*.45,Math.hypot(W,H)*.62);
+ gr.addColorStop(0,'#fff');gr.addColorStop(1,'#7c86a8');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+ // light accents
+ ctx.globalCompositeOperation='lighter';
+ for(const s of sc.sky)if(R()<.5){ctx.fillStyle=`rgba(255,248,230,${s.a*.6})`;ctx.beginPath();ctx.arc(s.x,s.y,s.r*.9,0,7);ctx.fill()}
+ for(const d of sc.glit)if(R()<.35){ctx.fillStyle='rgba(255,250,235,.22)';ctx.fillRect(d.x-d.w/3,d.y,d.w*.66,d.h)}
+ const w=sc.win;gr=ctx.createRadialGradient(w.x,w.y,0,w.x,w.y,sc.cw*1.2);gr.addColorStop(0,'rgba(255,180,90,.55)');gr.addColorStop(1,'rgba(255,180,90,0)');
+ ctx.fillStyle=gr;ctx.fillRect(w.x-sc.cw*1.3,w.y-sc.cw*1.3,sc.cw*2.6,sc.cw*2.6);
+ const ry=sc.hz+(sc.hz-w.y)*.9;
+ for(let i=0;i<14;i++){ctx.fillStyle=`rgba(255,175,90,${.1+R()*.14})`;const yy=sc.hz+(ry-sc.hz)*(.4+i/14*1.1),ww=sc.cw*(.15+R()*.35);ctx.fillRect(w.x-ww/2+(R()-.5)*sc.cw*.2,yy,ww,1.4*S)}
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ bar.style.width='100%';st.textContent=`できあがり — ${moods[mood].n}　No.${seed%100000}`;
+ try{out.src=cv.toDataURL('image/jpeg',.93);out.onload=()=>{out.style.display='block';cv.style.display='none'}}catch(e){}
+}
+
+$('#moods').innerHTML=moods.map((m,i)=>`<button data-i="${i}" aria-pressed="${i==mood}">${m.n}</button>`).join('');
+$('#moods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mood=+b.dataset.i;
+ document.querySelectorAll('#moods button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
+$('#again').addEventListener('click',()=>{seed=Math.random()*1e9|0;paint()});
+paint();
+}
+</script>
+</body>
+</html>

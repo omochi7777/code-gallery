@@ -10,9 +10,9 @@
 <meta property="og:description" content="コードで描く、絵と映像の展示室。">
 <meta name="theme-color" content="#f8f7f2">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="gallery.css?v=2">
-<script defer src="works.js"></script>
-<script defer src="gallery.js?v=2"></script>
+<link rel="stylesheet" href="gallery.css?v=3">
+<script defer src="works.js?v=3"></script>
+<script defer src="gallery.js?v=3"></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -50,7 +50,7 @@
 <section class="wrap" id="works">
 <div class="row"><h2>Works</h2>
 <div id="filters" role="group" aria-label="作品の種類">
-<button aria-pressed="true">すべて</button><button aria-pressed="false">静止画</button><button aria-pressed="false">映像</button>
+<button aria-pressed="true">すべて</button><button aria-pressed="false">静止画</button><button aria-pressed="false">映像</button><button aria-pressed="false">体験型</button>
 </div></div>
 <div id="grid"></div>
 </section>
@@ -73,6 +73,7 @@
 <div class="columns">
 <div class="left">
 <div id="visual"></div>
+<button id="shrink" type="button">縮小してコードを見る</button>
 <div class="headline"><h2 id="name"></h2><button class="circle" id="big" aria-label="拡大"><svg><use href="#expand"/></svg></button></div>
 <div id="artist"></div>
 <p id="caption"></p>

@@ -139,3 +139,19 @@ h1{font-size:38px;margin:8px 0}#byline{font-size:13px}
   .brand{font-size:18px}
   .brand img{width:24px}
 }
+#visual iframe{display:block;width:100%;height:clamp(320px,49dvh,570px);border:none;border-radius:6px;background-size:cover;background-position:center}
+#shrink{display:none}
+#work.immersive{background:#0e1c2f;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;padding:0}
+.immersive .top,.immersive .editor,.immersive .left>:not(#visual,#shrink){display:none}
+.immersive .columns{display:block}
+.immersive #visual iframe{height:calc(100dvh - 55px);border-radius:0}
+.immersive #shrink{display:flex;margin:4px auto;color:#e5e9f4;font-size:14px;padding:6px 20px;border:1px solid #65768f;border-radius:28px}
+@media(max-width:950px){#visual iframe{height:clamp(320px,55vw + 125px,530px)}}
+@media(max-width:460px){
+  #filters button{font-size:12px;padding:6px 9px}
+  #works h2{font-size:30px}
+}
+@media(max-width:355px){
+  #filters button{padding:6px}
+  #works h2{font-size:25px}
+}

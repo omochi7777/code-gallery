@@ -15,11 +15,11 @@ function show(index){
   featured=(index+works.length)%works.length
   const w=works[featured]
   $('picture').replaceChildren(media(w,true))
-  $('picture').setAttribute('aria-label',w.title+(w.video?'を再生':'を拡大'))
+  $('picture').setAttribute('aria-label',w.title+(w.interactive?'を体験':w.video?'を再生':'を拡大'))
   $('title').textContent=w.title
   $('byline').innerHTML=credit(w)
   $('count').innerHTML=pad(featured+1)+'<i>/</i>'+pad(works.length)
-  $('open').lastChild.nodeValue=w.video?'映像とコードを見る':'コードを見る'
+  $('open').lastChild.nodeValue=w.interactive?'作品とコードを見る':w.video?'映像とコードを見る':'コードを見る'
 }
 $('prev').onclick=()=>show(featured-1)
 $('next').onclick=()=>show(featured+1)
@@ -44,8 +44,8 @@ function list(){
     const a=document.createElement('a')
     a.href='#'+w.id
     a.className='card'
-    a.dataset.type=w.video?'映像':'静止画'
-    const duration=w.video?'<span class="time"><svg><use href="#play"/></svg>'+w.duration+'</span>':''
+    a.dataset.type=w.interactive?'体験型':w.video?'映像':'静止画'
+    const duration=w.interactive?'<span class="time">体験型</span>':w.video?'<span class="time"><svg><use href="#play"/></svg>'+w.duration+'</span>':''
     a.innerHTML='<span class="thumb">'+duration+'</span><span class="cardtitle">'+w.title+'<svg><use href="#ext"/></svg></span><span class="meta">'+credit(w)+'</span>'
     a.firstChild.prepend(media(w))
     a.onclick=e=>{
@@ -63,6 +63,14 @@ $('filters').onclick=e=>{
   for(const a of $('grid').children)a.style.display=e.target.textContent==='すべて'||e.target.textContent===a.dataset.type?'':'none'
 }
 function player(w){
+  if(w.interactive){
+    const frame=document.createElement('iframe')
+    frame.title=w.title
+    frame.setAttribute('sandbox','allow-scripts')
+    frame.setAttribute('referrerpolicy','no-referrer')
+    frame.style.backgroundImage='url('+path(w,w.image)+')'
+    return frame
+  }
   if(!w.video){
     const img=media(w)
     img.onclick=()=>expand(w)
@@ -77,6 +85,15 @@ function player(w){
   return v
 }
 function expand(w){
+  if(w.interactive){
+    if(!$('work').open) location.hash=w.id
+    else {
+      $('work').classList.add('immersive')
+      $('work').scrollTop=0
+      $('shrink').focus()
+    }
+    return
+  }
   if($('work').open && w.video){
     returnVideo=$('visual').firstChild
     const playing=!returnVideo.paused
@@ -95,7 +112,15 @@ $('viewer').onclose=()=>{
   $('full').replaceChildren()
 }
 $('big').onclick=()=>expand(current)
+function shrink(){
+  $('work').classList.remove('immersive')
+}
+$('shrink').onclick=()=>{shrink();$('big').focus({preventScroll:true})}
+$('work').oncancel=e=>{
+  if($('work').classList.contains('immersive')){e.preventDefault();shrink()}
+}
 function route(){
+  shrink()
   const w=works.find(item=>item.id===location.hash.slice(1))
   if($('viewer').open)$('viewer').close()
   if(!w){$('work').close();return}
@@ -106,7 +131,7 @@ function route(){
   $('artist').innerHTML=credit(w)
   $('caption').textContent=w.caption
   $('visual').replaceChildren(player(w))
-  $('files').replaceChildren(...w.files.map((file,i)=>new Option(file,i)))
+  $('files').replaceChildren(...w.files.map((file,i)=>new Option(displayName(file),i)))
   $('jumps').replaceChildren()
   for(const [label,line,file=0] of w.jumps||[]){
     const b=document.createElement('button')
@@ -131,12 +156,37 @@ for(const dialog of document.querySelectorAll('dialog')){
 const escapeHTML=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function highlight(line,cpp){
   const escaped=escapeHTML(line)
-  return escaped.replace(/(\/\/.*|#.*)|("[^"]*"|'[^']*')|\b(import|from|for|in|def|as|return|if|else|elif|while|int|const|float|struct|void|auto|class|double|static|unsigned|include|bool|true|false|range)\b|\b\d+(?:\.\d+)?\b/g,
+  return escaped.replace(/(\/\/.*|#.*)|("[^"]*"|'[^']*')|\b(import|from|for|in|def|as|return|if|else|elif|while|int|const|function|let|new|float|struct|void|auto|class|double|static|unsigned|include|bool|true|false|range)\b|\b\d+(?:\.\d+)?\b/g,
     (token,comment,str,keyword)=>{
       if(comment && !cpp && comment.startsWith('//'))return token
       const tag=comment?'em':keyword?'strong':'b'
       return '<'+tag+'>'+token+'</'+tag+'>'
     })
+}
+const displayName=file=>file.endsWith('.html.txt')?file.slice(0,-4):file
+// Only the reviewed lake sketch runs. The original source is shown and downloaded unchanged.
+function mountLake(html){
+  const frame=$('visual').querySelector('iframe')
+  if(!frame || frame.hasAttribute('srcdoc'))return
+  const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">`
+  const layout=`<style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#0e1c2f}
+    body{display:grid;grid-template-rows:minmax(0,1fr) auto}
+    header,small{display:none}
+    #wrap{padding:0;width:100%;max-width:none;display:flex;flex-direction:column;justify-content:center;min-height:0}
+    #frame{padding:0;box-shadow:none;background:none;min-height:0}
+    #out,#cv{height:100%;width:100%;object-fit:contain;background:none}
+    #bar{margin:0;height:2px;flex-shrink:0}
+    #st{padding:3px 10px 0;text-align:center;font-size:12px}
+    #ctl,#moods{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px}
+    #ctl{width:100%;padding:7px 4px 10px;margin:auto}
+    #moods button,#again{font-size:13px;padding:0 13px;min-height:34px}
+    @media(max-width:430px){#moods button,#again{font-size:12px;padding:0 10px}}
+  </style>`
+  frame.srcdoc=html.replace(/<link[^>]*>/g,'').replace('<head>','<head>'+policy)
+    .replace('<script>',layout+'<script>')
+    .replace("$('#frame').clientWidth-20,portrait=innerWidth<700","1500,portrait=false")
+    .replace('Math.min(devicePixelRatio||1,2)','1')
 }
 const cache=new Map()
 async function loadFile(file,line,button){
@@ -144,6 +194,7 @@ async function loadFile(file,line,button){
   const name=current.files[file], url=path(current,name), pre=$('code')
   $('files').value=String(file)
   $('download').href=url
+  $('download').download=displayName(name)
   for(const b of $('jumps').children)b.classList.toggle('on',b===button)
   source=''
   $('copycode').disabled=true
@@ -156,6 +207,7 @@ async function loadFile(file,line,button){
     }
     if(token!==ticket)return
     source=cache.get(url)
+    if(current.id==='kohan' && name==='Kohan.html.txt')mountLake(source)
     $('copycode').disabled=false
     pre.innerHTML=source.trimEnd().split('\n').map((s,i)=>
       '<span class="line'+(i+1===line?' on':'')+'" data-n="'+(i+1)+'">'+(highlight(s,name.endsWith('.cpp'))||' ')+'</span>').join('')
