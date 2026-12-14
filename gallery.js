@@ -161,7 +161,13 @@ async function loadFile(file,line,button){
       '<span class="line'+(i+1===line?' on':'')+'" data-n="'+(i+1)+'">'+(highlight(s,name.endsWith('.cpp'))||' ')+'</span>').join('')
     pre.scrollTop=0
     pre.scrollLeft=0
-    if(line)pre.children[line-1]?.scrollIntoView({block:'center',behavior:'instant'})
+    const target=pre.children[line-1]
+    if(target){
+      pre.scrollTop=target.getBoundingClientRect().top-pre.getBoundingClientRect().top-pre.clientHeight*.38
+      if(matchMedia('(max-width:950px)').matches){
+        pre.parentElement.scrollIntoView({block:'nearest',behavior:'instant'})
+      }else $('work').scrollTop=0
+    }
   }catch{
     pre.textContent='  コードを読み込めませんでした。\n  「保存」からファイルを開けます。'
   }
