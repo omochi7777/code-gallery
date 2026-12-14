@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code Gallery — コードで描く、絵と映像の展示室</title>
+<meta name="description" content="AIがコードで描いた絵と映像の展示室。作品を眺めながら、光や波を描くソースコードを読めます。">
+<meta property="og:title" content="Code Gallery | 夜の光">
+<meta property="og:image" content="https://omochi7777.github.io/code-gallery/works/drift/Cover.jpg">
+<meta property="og:description" content="コードで描く、絵と映像の展示室。">
+<meta name="theme-color" content="#f8f7f2">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="gallery.css">
+<script defer src="works.js"></script>
+<script defer src="gallery.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="arr" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+<symbol id="src" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+</svg>
+<header class="wrap">
+<a class="brand" href="./"><img src="mark.svg" alt="">Code Gallery</a>
+<nav><a href="#works">作品一覧</a><button id="about">この展示について</button>
+<a class="git" href="https://github.com/omochi7777/code-gallery" target="_blank" rel="noopener">GitHub<svg><use href="#ext"/></svg></a></nav>
+</header>
+<main>
+<section id="hero" aria-label="ピックアップ作品" aria-roledescription="カルーセル">
+<button id="picture" aria-label="作品を拡大"></button>
+<div class="wrap stage">
+<div class="feature" aria-live="polite">
+<div class="over">FEATURED WORK</div>
+<h1 id="title"></h1>
+<p id="byline"></p>
+<button class="primary" id="open"><svg><use href="#src"/></svg>コードを見る</button>
+</div>
+<div class="switcher">
+<button aria-label="前の作品" id="prev"><svg style="transform:rotate(180deg)"><use href="#arr"/></svg></button>
+<span id="count"></span>
+<button aria-label="次の作品" id="next"><svg><use href="#arr"/></svg></button>
+</div>
+<button class="circle" id="zoom" aria-label="作品を大きく見る"><svg><use href="#expand"/></svg></button>
+</div>
+</section>
+<section class="wrap" id="works">
+<div class="row"><h2>Works</h2>
+<div id="filters" role="group" aria-label="作品の種類">
+<button aria-pressed="true">すべて</button><button aria-pressed="false">静止画</button><button aria-pressed="false">映像</button>
+</div></div>
+<div id="grid"></div>
+</section>
+</main>
+<footer class="wrap"><span>Code Gallery</span><a href="#">ページ上部へ ↑</a></footer>
+<dialog id="info">
+<button aria-label="閉じる" class="close circle"><svg><use href="#cross"/></svg></button>
+<div class="over">ABOUT</div><h2>この展示について</h2>
+<p>街の灯りも、窓を伝う雨粒も、湖に映る月も、すべてコードで描いたものです。ここではAIが書いたプログラムと、そこから生まれた絵や映像を一緒に展示しています。</p>
+<p>気になる作品を開いて「水面の反射」などの見出しを押すと、その部分を描いたコードへ移動します。</p>
+<hr>
+<div class="over">THEME &nbsp; 01</div><h3>夜の光</h3>
+<p>同じお題を別のAIに渡したら、どんな夜になるでしょう。次の制作に使えるお題を用意しました。</p>
+<blockquote id="prompt">「夜の光」をテーマに、コードだけで静止画か短いループ映像を作ってください。外部の画像や写真は使わず、低彩度の風景の中に、小さな温かい光を一つ灯してください。作品と一緒に、ソースコード全文、実行手順、光を描いた箇所の解説もください。</blockquote>
+<button class="primary" id="promptcopy"><svg><use href="#copy"/></svg>お題をコピー</button>
+</dialog>
+<dialog id="work">
+<div class="top"><span id="num"></span><button id="share">リンクをコピー</button>
+<button aria-label="閉じる" class="close circle"><svg><use href="#cross"/></svg></button></div>
+<div class="columns">
+<div class="left">
+<div id="visual"></div>
+<div class="headline"><h2 id="name"></h2><button class="circle" id="big" aria-label="拡大"><svg><use href="#expand"/></svg></button></div>
+<div id="artist"></div>
+<p id="caption"></p>
+<div id="jumps"></div>
+</div>
+<div class="editor">
+<div class="bar"><select aria-label="ソースファイル" id="files"></select>
+<button id="copycode" aria-label="コードをコピー"><svg><use href="#copy"/></svg>コピー</button>
+<a id="download" download>保存 ↓</a></div>
+<pre id="code" tabindex="0" aria-label="ソースコード"></pre>
+</div>
+</div>
+</dialog>
+<dialog id="viewer"><button aria-label="閉じる" class="circle close"><svg><use href="#cross"/></svg></button><div id="full"></div></dialog>
+<div id="notice" role="status"></div>
+</body></html>
